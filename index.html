@@ -3,22 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Linear or quadratic? A 3-question departure time test</title>
+<title>Linear or quadratic? Departure time preference test</title>
 <style>
 :root{
   --bg:#f7f8fa; --card:#ffffff; --ink:#1d2433; --muted:#5d6678; --line:#dde1ea;
-  --lin:#2C7FB8; --quad:#D95F0E; --bar:#9aa5b8; --worst:#c0392b; --accent:#1d2433;
+  --lin:#2C7FB8; --quad:#D95F0E; --ok:#4c9a6a; --worst:#c0392b; --accent:#1d2433;
   box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#12151c; --card:#1b2030; --ink:#e8ebf3; --muted:#9aa3b8; --line:#2c3347;
-    --lin:#5bb0e6; --quad:#ff9a55; --bar:#56627c; --worst:#ff6b5b; --accent:#e8ebf3; color-scheme:dark;
+    --lin:#5bb0e6; --quad:#ff9a55; --ok:#6fcf97; --worst:#ff6b5b; --accent:#e8ebf3; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#12151c; --card:#1b2030; --ink:#e8ebf3; --muted:#9aa3b8; --line:#2c3347;
-  --lin:#5bb0e6; --quad:#ff9a55; --bar:#56627c; --worst:#ff6b5b; --accent:#e8ebf3; color-scheme:dark;
+  --lin:#5bb0e6; --quad:#ff9a55; --ok:#6fcf97; --worst:#ff6b5b; --accent:#e8ebf3; color-scheme:dark;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
@@ -29,14 +29,17 @@ h2{font-size:1.05rem;margin:0 0 .3em}
 p{margin:.4em 0}
 .muted{color:var(--muted);font-size:.93rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
-.days{display:flex;align-items:flex-end;gap:6px;height:84px;margin:10px 0 4px}
-.days div{flex:1;background:var(--bar);border-radius:4px 4px 0 0;position:relative;min-width:0}
-.days div.w{background:var(--worst)}
-.days span{position:absolute;top:-17px;left:0;right:0;text-align:center;font-size:.72rem;color:var(--muted)}
-.days div.w span{color:var(--worst);font-weight:600}
-.axis{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
-input[type=range]{width:100%;margin:14px 0 4px;accent-color:var(--accent)}
+.chart{cursor:col-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin:8px 0}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+input[type=range]{width:100%;margin:10px 0 2px;accent-color:var(--accent)}
 .val{font-weight:600}
+.axis{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stats div{border:1px solid var(--line);border-radius:10px;padding:8px;font-size:.78rem;color:var(--muted);line-height:1.3}
+.stats b{display:block;font-size:1.05rem;color:var(--ink);margin-bottom:2px}
+.stats div:nth-child(n+2) b{color:var(--worst)}
+.statsnote{font-size:.75rem;color:var(--muted);margin:8px 0 0}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 14px;cursor:pointer}
 button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
@@ -50,6 +53,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:middle}
 svg{width:100%;height:auto;display:block}
 svg text{fill:var(--muted);font-size:11px;font-family:inherit}
+svg text.lbl{fill:var(--ink);font-weight:600;font-size:12px}
 .hidden{display:none}
 @media (max-width:520px){.grid{grid-template-columns:1fr}}
 </style>
@@ -57,14 +61,15 @@ svg text{fill:var(--muted);font-size:11px;font-family:inherit}
 <body>
 <main>
   <h1>Are your preferences linear or quadratic?</h1>
-  <p class="muted">An illustration, not a diagnosis. You will see three hypothetical mornings. In each one you decide how much time to set aside for the trip to an important meeting. Being late is much worse than being early. We then check which penalty rule describes your three choices better.</p>
+  <p class="muted">An illustration, not a diagnosis. You will see three hypothetical mornings. Each histogram shows the travel times you experienced on your last 100 trips to an important meeting. Choose how much time to set aside by dragging the vertical line (or the slider). Being late is much worse than being early. We then check which penalty rule describes your three choices better.</p>
+  <div class="legend"><span><span class="sw" style="background:var(--ok)"></span>on time or early</span><span><span class="sw" style="background:var(--worst)"></span>late</span><span><span class="sw" style="background:var(--muted);opacity:.35"></span>beyond the longest observed class (cannot be chosen)</span></div>
 
   <div id="qs"></div>
 
   <div class="row">
     <button class="primary" id="go" disabled>Estimate my preferences</button>
-    <button id="demoL">Demo: linear traveller</button>
-    <button id="demoQ">Demo: quadratic traveller</button>
+    <!--<button id="demoL">Demo: linear traveller</button>
+    <button id="demoQ">Demo: quadratic traveller</button>-->
     <button id="reset">Reset</button>
   </div>
 
@@ -76,19 +81,38 @@ svg text{fill:var(--muted);font-size:11px;font-family:inherit}
       <div class="mini"><b><span class="dot" style="background:var(--lin)"></span>Linear model (quantile)</b><span id="fl"></span></div>
       <div class="mini"><b><span class="dot" style="background:var(--quad)"></span>Quadratic model (expectile)</b><span id="fq"></span></div>
     </div>
-    <p class="muted" style="margin-top:12px">Caveat: three answers and one free parameter per model are enough for a classroom illustration, but not for a reliable estimate. The paper uses hundreds of real choices per study.</p>
+    <p class="muted" style="margin-top:12px">Causion: three answers and one free parameter per model are enough for an illustration, but not for a reliable estimate. The paper uses hundreds of real choices per study.</p>
   </section>
 
-  <p class="muted"><b>How it works.</b> The last ten days are shown as bars. Nine are ordinary (20 to 28 min). One is a bad day, and its size changes from scenario to scenario while its frequency stays the same. A <em>linear</em> traveller (quantile rule) only cares how often she is late, so she barely reacts to the size of the bad day. A <em>quadratic</em> traveller (expectile rule) also cares how bad it gets, so she sets aside more time as the bad day gets worse. For each model we find the level of lateness aversion that best matches your answers and compare how close each gets.</p>
+  <p class="muted"><b>How it works.</b> In every morning about 85 days in 100 are ordinary (around 24 min) and about 15 are bad days with an extra delay. Bad days happen equally often in all three mornings, but their delays get longer (on average about 8, 22 and 45 min extra). Both kinds of traveller set aside more time as delays grow, but in different ways. A <em>linear</em> traveller (quantile rule) only counts how often she is late: she covers the share of days she cares about and ignores how long the delays beyond that point are. A <em>quadratic</em> traveller (expectile rule) also counts how late she is, so every long delay pulls her choice upwards. For each model we find the level of lateness aversion that best matches your answers and compare how close each model gets.</p>
 </main>
 
 <script>
 (function(){
-  var BASE=[20,21,22,23,24,25,26,27,28];
-  var WORST=[35,70,120];
-  var SC=WORST.map(function(w){return BASE.concat([w]);});
-  var MIN=15, MAX=130, ans=[null,null,null];
+  var WORST=[8,22,45], LO=10, HI=140, BW=5, NB=(HI-LO)/BW, MIN=15;
+  var W=600,H=200,x0=12,x1=588,yb=160,yt=14;
+  var ans=[null,null,null];
   var $=function(id){return document.getElementById(id);};
+
+  // ---- data: 100 experienced trips per morning (same random draws, only bad days differ) ----
+  function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  function gen(m){
+    var r=rng(7),T=[],i;
+    for(i=0;i<100;i++){
+      var z=Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r()), x=r();
+      T.push(x<0.85 ? Math.min(38,Math.max(17,24+3*z)) : Math.min(138,28+m*(-Math.log(1-r()))));
+    }
+    return T;
+  }
+  var SC=WORST.map(gen);
+  var MAXOBS=SC.map(function(T){return LO+(Math.min(NB-1,Math.floor((Math.max.apply(null,T)-LO)/BW))+1)*BW;});
+  var DEFS=MAXOBS.map(function(m){return Math.round((MIN+m)/2);});
+  var HIST=SC.map(function(T){
+    var c=[],i; for(i=0;i<NB;i++)c.push(0);
+    T.forEach(function(t){ c[Math.min(NB-1,Math.floor((t-LO)/BW))]++; });
+    return c;
+  });
+  var YMAX=Math.max.apply(null,[].concat.apply([],HIST));
 
   // ---- statistics ----
   function quant(T,tau){
@@ -117,27 +141,73 @@ svg text{fill:var(--muted);font-size:11px;font-family:inherit}
     return {tau:tau, rmse:Math.sqrt(best/3), pred:SC.map(function(T){return fn(T,tau);})};
   }
 
-  // ---- build questions ----
+  // ---- histogram with choice line ----
+  var X=function(v){return x0+(x1-x0)*(v-LO)/(HI-LO);};
+  function hist(k,d){
+    var s='',i,bw=(x1-x0)/NB,xd=X(d);
+    s+='<defs><clipPath id="cl'+k+'"><rect x="0" y="0" width="'+xd+'" height="'+H+'"/></clipPath>'+
+       '<clipPath id="cr'+k+'"><rect x="'+xd+'" y="0" width="'+(W-xd)+'" height="'+H+'"/></clipPath></defs>';
+    var bars='';
+    for(i=0;i<NB;i++){
+      var h=(yb-yt)*HIST[k][i]/YMAX;
+      if(h>0) bars+='<rect x="'+(x0+i*bw+1)+'" y="'+(yb-h)+'" width="'+(bw-2)+'" height="'+h+'" rx="2"/>';
+    }
+    s+='<g clip-path="url(#cl'+k+')" fill="var(--ok)">'+bars+'</g><g clip-path="url(#cr'+k+')" fill="var(--worst)">'+bars+'</g>';
+    var gx=X(MAXOBS[k]);
+    s+='<rect x="'+gx+'" y="'+(yt-4)+'" width="'+(x1-gx)+'" height="'+(yb-yt+4)+'" fill="var(--muted)" opacity="0.18"/>';
+    if(x1-gx>110) s+='<text x="'+((gx+x1)/2)+'" y="'+(yt+50)+'" text-anchor="middle">beyond the longest observed class: not selectable</text>';
+    s+='<line x1="'+x0+'" x2="'+x1+'" y1="'+yb+'" y2="'+yb+'" stroke="var(--line)"/>';
+    [30,60,90,120].forEach(function(g){
+      s+='<line x1="'+X(g)+'" x2="'+X(g)+'" y1="'+yb+'" y2="'+(yb+4)+'" stroke="var(--muted)"/><text x="'+X(g)+'" y="'+(yb+17)+'" text-anchor="middle">'+g+'</text>';
+    });
+    s+='<text x="'+x1+'" y="'+(yb+34)+'" text-anchor="end">travel time (min)</text><text x="'+x0+'" y="'+(yb+34)+'">height = number of days</text>';
+    s+='<line x1="'+xd+'" x2="'+xd+'" y1="'+(yt-4)+'" y2="'+yb+'" stroke="var(--ink)" stroke-width="3"/>'+
+       '<circle cx="'+xd+'" cy="'+(yt-4)+'" r="6" fill="var(--ink)"/>';
+    var right=xd>W-90;
+    s+='<text class="lbl" x="'+(right?xd-10:xd+10)+'" y="'+(yt+6)+'" text-anchor="'+(right?'end':'start')+'">'+d+' min</text>';
+    return s;
+  }
+  function stats(k,d){
+    var T=SC[k],n=T.length,e=0,l=0,c=0;
+    T.forEach(function(t){ if(t<d) e+=d-t; if(t>d){ l+=t-d; c++; } });
+    return '<div><b>'+(e/n).toFixed(1)+' min</b>expected early arrival</div>'+
+           '<div><b>'+(l/n).toFixed(1)+' min</b>expected lateness</div>'+
+           '<div><b>'+Math.round(100*c/n)+'%</b>of days late ('+c+' of '+n+')</div>';
+  }
+  function update(k,d){
+    $('h'+k).innerHTML='<svg viewBox="0 0 '+W+' '+(H+4)+'" role="img" aria-label="Histogram of travel times with your chosen time marked">'+hist(k,d)+'</svg>';
+    $('s'+k).innerHTML=stats(k,d);
+    $('v'+k).textContent=(ans[k]===null?'–':d+' min');
+  }
+
+  // ---- build the three mornings ----
   var qs=$('qs');
   SC.forEach(function(T,k){
     var c=document.createElement('div'); c.className='card';
-    var bars=T.map(function(t,i){
-      var w=i===9;
-      return '<div class="'+(w?'w':'')+'" style="height:'+(t/MAX*100)+'%"><span>'+t+'</span></div>';
-    }).join('');
     c.innerHTML='<h2>Morning '+(k+1)+' <span class="tag" id="tag'+k+'">not answered</span></h2>'+
-      '<p class="muted">Travel times (minutes) on your last 10 trips to this meeting:</p>'+
-      '<div class="days">'+bars+'</div>'+
-      '<div class="axis"><span>day 1</span><span>day 10</span></div>'+
-      '<p style="margin-top:10px">How many minutes do you set aside for the trip? <span class="val" id="v'+k+'">–</span></p>'+
-      '<input type="range" id="r'+k+'" min="'+MIN+'" max="'+MAX+'" step="1" value="'+Math.round((MIN+MAX)/2)+'" aria-label="Minutes set aside, morning '+(k+1)+'">'+
-      '<div class="axis"><span>'+MIN+' min (risky)</span><span>'+MAX+' min (very safe)</span></div>';
+      '<p class="muted">Last 100 trips: on about 15 days in 100 something goes wrong and adds a delay of about '+WORST[k]+' minutes on average (much more on the worst days).</p>'+
+      '<div class="chart" id="h'+k+'"></div>'+
+      '<p style="margin:6px 0 0">Time set aside for the trip: <span class="val" id="v'+k+'">–</span></p>'+
+      '<input type="range" id="r'+k+'" min="'+MIN+'" max="'+MAXOBS[k]+'" step="1" value="'+DEFS[k]+'" aria-label="Minutes set aside, morning '+(k+1)+'">'+
+      '<div class="axis"><span>'+MIN+' min (risky)</span><span>'+MAXOBS[k]+' min (end of longest observed class)</span></div>'+
+      '<div class="stats" id="s'+k+'"></div>'+
+      '<p class="statsnote">Averages over the 100 trips, for the time you set aside. A day counts as 0 early when you arrive late, and as 0 late when you arrive early.</p>';
     qs.appendChild(c);
+    update(k,DEFS[k]);
     $('r'+k).addEventListener('input',function(e){ set(k,+e.target.value); });
+    var box=$('h'+k), down=false;
+    function pos(ev){
+      var r=box.getBoundingClientRect(), x=(ev.clientX-r.left)/r.width*W;
+      set(k,Math.max(MIN,Math.min(MAXOBS[k],Math.round(LO+(x-x0)/(x1-x0)*(HI-LO)))));
+    }
+    box.addEventListener('pointerdown',function(ev){ down=true; try{box.setPointerCapture(ev.pointerId);}catch(e){} pos(ev); });
+    box.addEventListener('pointermove',function(ev){ if(down) pos(ev); });
+    box.addEventListener('pointerup',function(){ down=false; });
+    box.addEventListener('pointercancel',function(){ down=false; });
   });
 
   function set(k,v){
-    ans[k]=v; $('r'+k).value=v; $('v'+k).textContent=v+' min';
+    ans[k]=v; $('r'+k).value=v; update(k,v);
     var t=$('tag'+k); t.textContent='answered'; t.className='tag ok';
     $('go').disabled=ans.some(function(a){return a===null;});
   }
@@ -151,10 +221,7 @@ svg text{fill:var(--muted);font-size:11px;font-family:inherit}
     else v='Both models describe your choices about equally well';
     $('verdict').innerHTML=v;
     var shift=ans[2]-ans[0];
-    $('explain').innerHTML='The bad day happens equally often in all three mornings, but it grows from '+WORST[0]+' to '+WORST[2]+' minutes. You changed the time you set aside by <b>'+(shift>=0?'+':'')+shift+' min</b>. '+
-      (shift>=15?'A strong reaction to the size of the delay is typical for quadratic preferences.':
-       shift<=5?'Little reaction to the size of the delay is typical for linear (quantile) preferences.':
-       'This is a moderate reaction, so the evidence is mixed.');
+    $('explain').innerHTML='Bad days happen equally often in all three mornings, but their average extra delay grows from '+WORST[0]+' to '+WORST[2]+' minutes. You changed the time you set aside by <b>'+(shift>=0?'+':'')+shift+' min</b>. A linear (quantile) traveller follows the tail only up to the point she wants to cover, whereas a quadratic (expectile) traveller weighs every delay by its size. The chart shows which pattern fits your three answers better.';
     $('fl').innerHTML='Lateness aversion τ = '+L.tau.toFixed(2)+'<br>Average miss: '+L.rmse.toFixed(1)+' min';
     $('fq').innerHTML='Lateness aversion τ = '+Q.tau.toFixed(2)+'<br>Average miss: '+Q.rmse.toFixed(1)+' min';
     draw(L,Q);
@@ -163,37 +230,39 @@ svg text{fill:var(--muted);font-size:11px;font-family:inherit}
   }
 
   function draw(L,Q){
-    var W=600,H=250,x0=60,x1=560,y0=20,y1=205;
-    var X=function(k){return x0+(x1-x0)*(k/2);};
-    var Y=function(v){return y1-(y1-y0)*((v-MIN)/(MAX-MIN));};
+    var a0=60,a1=560,y0=20,y1=205;
+    var all=ans.concat(L.pred,Q.pred), lo=Math.min.apply(null,all), hi=Math.max.apply(null,all);
+    var pad=Math.max(3,(hi-lo)*0.12); lo=Math.floor(lo-pad); hi=Math.ceil(hi+pad);
+    var step=[1,2,5,10,20,25,50].filter(function(t){return (hi-lo)/t<=6;})[0]||50;
+    var CX=function(k){return a0+(a1-a0)*(k/2);};
+    var CY=function(v){return y1-(y1-y0)*((v-lo)/(hi-lo));};
     var s='';
-    [30,60,90,120].forEach(function(g){
-      s+='<line x1="'+x0+'" x2="'+x1+'" y1="'+Y(g)+'" y2="'+Y(g)+'" stroke="var(--line)"/>'+
-         '<text x="'+(x0-8)+'" y="'+(Y(g)+4)+'" text-anchor="end">'+g+'</text>';
-    });
+    for(var g=Math.ceil(lo/step)*step;g<=hi;g+=step){
+      s+='<line x1="'+a0+'" x2="'+a1+'" y1="'+CY(g)+'" y2="'+CY(g)+'" stroke="var(--line)"/>'+
+         '<text x="'+(a0-8)+'" y="'+(CY(g)+4)+'" text-anchor="end">'+g+'</text>';
+    }
     s+='<text x="10" y="14">min set aside</text>';
-    for(var k=0;k<3;k++){ s+='<text x="'+X(k)+'" y="228" text-anchor="middle">Bad day: '+WORST[k]+' min</text>'; }
+    for(var k=0;k<3;k++){ s+='<text x="'+CX(k)+'" y="228" text-anchor="middle">Bad-day delay: +'+WORST[k]+' min</text>'; }
     function line(arr,col,dash){
-      var p=arr.map(function(v,k){return X(k)+','+Y(v);}).join(' ');
+      var p=arr.map(function(v,k){return CX(k)+','+CY(v);}).join(' ');
       return '<polyline fill="none" stroke="'+col+'" stroke-width="2.5" '+(dash?'stroke-dasharray="6 4"':'')+' points="'+p+'"/>';
     }
     s+=line(L.pred,'var(--lin)',true)+line(Q.pred,'var(--quad)',true)+line(ans,'var(--ink)',false);
-    ans.forEach(function(v,k){ s+='<circle cx="'+X(k)+'" cy="'+Y(v)+'" r="6" fill="var(--ink)"/>'; });
-    // legend
-    s+='<g transform="translate(70,244)"><circle r="5" fill="var(--ink)" cx="0" cy="-4"/><text x="9" y="0">your answers</text>'+
+    ans.forEach(function(v,k){ s+='<circle cx="'+CX(k)+'" cy="'+CY(v)+'" r="6" fill="var(--ink)"/>'; });
+    s+='<g transform="translate(70,246)"><circle r="5" fill="var(--ink)" cx="0" cy="-4"/><text x="9" y="0">your answers</text>'+
        '<line x1="120" x2="146" y1="-4" y2="-4" stroke="var(--lin)" stroke-width="2.5" stroke-dasharray="6 4"/><text x="152" y="0">best linear fit</text>'+
        '<line x1="260" x2="286" y1="-4" y2="-4" stroke="var(--quad)" stroke-width="2.5" stroke-dasharray="6 4"/><text x="292" y="0">best quadratic fit</text></g>';
     $('chart').innerHTML=s;
   }
 
   // ---- demos / reset ----
-  function demo(fn,tau){ SC.forEach(function(T,k){ set(k,Math.round(fn(T,tau))); }); go(); }
+  function demo(fn,tau){ SC.forEach(function(T,k){ set(k,Math.min(MAXOBS[k],Math.round(fn(T,tau)))); }); go(); }
   $('go').addEventListener('click',go);
-  $('demoL').addEventListener('click',function(){demo(quant,0.9);});
+  $('demoL').addEventListener('click',function(){demo(quant,0.85);});
   $('demoQ').addEventListener('click',function(){demo(expec,0.85);});
   $('reset').addEventListener('click',function(){
     ans=[null,null,null];
-    for(var k=0;k<3;k++){ $('r'+k).value=Math.round((MIN+MAX)/2); $('v'+k).textContent='–'; var t=$('tag'+k); t.textContent='not answered'; t.className='tag'; }
+    for(var k=0;k<3;k++){ $('r'+k).value=DEFS[k]; update(k,DEFS[k]); var t=$('tag'+k); t.textContent='not answered'; t.className='tag'; }
     $('go').disabled=true; $('res').classList.add('hidden'); window.scrollTo({top:0,behavior:'smooth'});
   });
 })();
